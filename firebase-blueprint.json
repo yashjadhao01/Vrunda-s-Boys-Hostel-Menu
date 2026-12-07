@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "DayMenu": {
+      "title": "DayMenu",
+      "description": "Daily hostel mess menu for breakfast, lunch, tea, and dinner.",
+      "type": "object",
+      "properties": {
+        "hostelId": {
+          "type": "string",
+          "description": "Hostel identifier (vrunda_boys_hostel) for scoped list queries."
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "description": "Display name of the weekday (Monday through Sunday)."
+        },
+        "dayOrder": {
+          "type": "integer",
+          "description": "Ordering index 1 (Monday) through 7 (Sunday)."
+        },
+        "breakfast": {
+          "type": "string",
+          "description": "Breakfast menu items."
+        },
+        "lunch": {
+          "type": "string",
+          "description": "Lunch menu items."
+        },
+        "tea": {
+          "type": "string",
+          "description": "Evening tea/snacks items."
+        },
+        "dinner": {
+          "type": "string",
+          "description": "Dinner menu items."
+        },
+        "specialNote": {
+          "type": "string",
+          "description": "Optional special announcement or note for the day."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who last updated this day's menu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "hostelId",
+        "dayOfWeek",
+        "dayOrder",
+        "breakfast",
+        "lunch",
+        "tea",
+        "dinner",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MessTimings": {
+      "title": "MessTimings",
+      "description": "Configured meal window timings in minutes from midnight (0-1439).",
+      "type": "object",
+      "properties": {
+        "hostelName": {
+          "type": "string",
+          "description": "Hostel display title."
+        },
+        "breakfastStartMin": {
+          "type": "integer",
+          "description": "Breakfast start minute of day."
+        },
+        "breakfastEndMin": {
+          "type": "integer",
+          "description": "Breakfast end minute of day."
+        },
+        "lunchStartMin": {
+          "type": "integer",
+          "description": "Lunch start minute of day."
+        },
+        "lunchEndMin": {
+          "type": "integer",
+          "description": "Lunch end minute of day."
+        },
+        "teaStartMin": {
+          "type": "integer",
+          "description": "Tea start minute of day."
+        },
+        "teaEndMin": {
+          "type": "integer",
+          "description": "Tea end minute of day."
+        },
+        "dinnerStartMin": {
+          "type": "integer",
+          "description": "Dinner start minute of day."
+        },
+        "dinnerEndMin": {
+          "type": "integer",
+          "description": "Dinner end minute of day."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who last updated timings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "hostelName",
+        "breakfastStartMin",
+        "breakfastEndMin",
+        "lunchStartMin",
+        "lunchEndMin",
+        "teaStartMin",
+        "teaEndMin",
+        "dinnerStartMin",
+        "dinnerEndMin",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-provisioned admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address."
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/weeklyMenu/{dayId}": {
+      "schema": {
+        "$ref": "#/entities/DayMenu"
+      },
+      "description": "Seven weekday menu documents (monday through sunday) readable by signed-in hostel members and writable only by the owner admin."
+    },
+    "/messConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/MessTimings"
+      },
+      "description": "Mess schedule timings document (timings) readable by signed-in hostel members and writable only by the owner admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Optional provisioned admin UIDs."
+    }
+  }
+}

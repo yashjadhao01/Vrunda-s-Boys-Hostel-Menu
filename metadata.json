@@ -1,0 +1,6 @@
+{
+  "name": "Vrunda Mess",
+  "description": "Weekly mess menu, live meal countdown timers, and owner-only menu updates for Vrunda's Boys Hostel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

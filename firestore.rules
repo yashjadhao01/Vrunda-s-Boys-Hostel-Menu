@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDayId(dayId) {
+      return dayId in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'yashjadhao8151@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDayMenu(data) {
+      return data.hostelId is string && data.hostelId == 'vrunda_boys_hostel' &&
+             data.dayOfWeek is string && data.dayOfWeek.size() >= 3 && data.dayOfWeek.size() <= 20 &&
+             data.dayOrder is int && data.dayOrder >= 1 && data.dayOrder <= 7 &&
+             data.breakfast is string && data.breakfast.size() >= 1 && data.breakfast.size() <= 400 &&
+             data.lunch is string && data.lunch.size() >= 1 && data.lunch.size() <= 400 &&
+             data.tea is string && data.tea.size() <= 300 &&
+             data.dinner is string && data.dinner.size() >= 1 && data.dinner.size() <= 400 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             (!('specialNote' in data) || (data.specialNote is string && data.specialNote.size() <= 200));
+    }
+
+    function isValidMinuteWindow(startMin, endMin) {
+      return startMin is int && endMin is int &&
+             startMin >= 0 && startMin <= 1438 &&
+             endMin >= 1 && endMin <= 1439 &&
+             endMin > startMin;
+    }
+
+    function isValidMessTimings(data) {
+      return data.hostelName is string && data.hostelName.size() >= 2 && data.hostelName.size() <= 80 &&
+             isValidMinuteWindow(data.breakfastStartMin, data.breakfastEndMin) &&
+             isValidMinuteWindow(data.lunchStartMin, data.lunchEndMin) &&
+             isValidMinuteWindow(data.teaStartMin, data.teaEndMin) &&
+             isValidMinuteWindow(data.dinnerStartMin, data.dinnerEndMin) &&
+             data.breakfastEndMin <= data.lunchStartMin &&
+             data.lunchEndMin <= data.teaStartMin &&
+             data.teaEndMin <= data.dinnerStartMin &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    match /weeklyMenu/{dayId} {
+      allow get: if isSignedIn() && isValidDayId(dayId);
+      allow list: if isSignedIn() && existing().hostelId == 'vrunda_boys_hostel';
+
+      allow create: if isAdmin() &&
+                       isValidDayId(dayId) &&
+                       incoming().keys().hasAll([
+                         'hostelId', 'dayOfWeek', 'dayOrder',
+                         'breakfast', 'lunch', 'tea', 'dinner',
+                         'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostelId', 'dayOfWeek', 'dayOrder',
+                         'breakfast', 'lunch', 'tea', 'dinner',
+                         'specialNote', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidDayMenu(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidDayId(dayId) &&
+                       isValidDayMenu(incoming()) &&
+                       incoming().hostelId == existing().hostelId &&
+                       incoming().dayOfWeek == existing().dayOfWeek &&
+                       incoming().dayOrder == existing().dayOrder &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'breakfast', 'lunch', 'tea', 'dinner',
+                         'specialNote', 'updatedBy', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    match /messConfig/{configId} {
+      allow get: if isSignedIn() && configId == 'timings';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       configId == 'timings' &&
+                       incoming().keys().hasAll([
+                         'hostelName',
+                         'breakfastStartMin', 'breakfastEndMin',
+                         'lunchStartMin', 'lunchEndMin',
+                         'teaStartMin', 'teaEndMin',
+                         'dinnerStartMin', 'dinnerEndMin',
+                         'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostelName',
+                         'breakfastStartMin', 'breakfastEndMin',
+                         'lunchStartMin', 'lunchEndMin',
+                         'teaStartMin', 'teaEndMin',
+                         'dinnerStartMin', 'dinnerEndMin',
+                         'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidMessTimings(incoming());
+
+      allow update: if isAdmin() &&
+                       configId == 'timings' &&
+                       isValidMessTimings(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'hostelName',
+                         'breakfastStartMin', 'breakfastEndMin',
+                         'lunchStartMin', 'lunchEndMin',
+                         'teaStartMin', 'teaEndMin',
+                         'dinnerStartMin', 'dinnerEndMin',
+                         'updatedBy', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
